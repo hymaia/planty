@@ -1,9 +1,21 @@
 import { useApp } from "../contexts/AppContext";
 import { BottomNav } from "../components/BottomNav";
-import { Trophy, Award, Sprout, Droplet, TrendingUp, LogOut } from "lucide-react";
+import { Trophy, Award, Sprout, Droplet, TrendingUp, LogOut, User } from "lucide-react";
+import { ACHIEVEMENTS } from "../utils/achievements";
+import { getLevelProgress } from "../utils/plantUtils";
 
 export default function ProfileScreen() {
-  const { currentScreen, setCurrentScreen, userStats, plants, setIsAuthenticated, setPlants, setUserStats } = useApp();
+  const { 
+    currentScreen, 
+    setCurrentScreen, 
+    userStats, 
+    plants,
+    userName,
+    logout,
+    setShowAchievementAnimation,
+    setCurrentAchievement,
+    unlockedAchievements 
+  } = useApp();
 
   const totalWaterings = plants.reduce((acc, plant) => {
     const daysSinceAdded = Math.floor(
@@ -13,80 +25,37 @@ export default function ProfileScreen() {
   }, 0);
 
   const handleLogout = () => {
-    setIsAuthenticated(false);
-    setCurrentScreen('signin');
-  };
-
-  const handleReset = () => {
-    if (confirm("Êtes-vous sûr de vouloir réinitialiser toutes vos données?")) {
-      localStorage.clear();
-      setPlants([]);
-      setUserStats({
-        totalPoints: 0,
-        level: 1,
-        plantsOwned: 0,
-        perfectWaterings: 0,
-        badges: [],
-      });
-      setCurrentScreen('garden');
+    if (confirm("Êtes-vous sûr de vouloir vous déconnecter?")) {
+      logout();
     }
   };
 
-  const achievements = [
-    {
-      id: "first-plant",
-      name: "Premier Pas",
-      description: "Ajoutez votre première plante",
-      icon: "🌱",
-      earned: plants.length > 0,
-    },
-    {
-      id: "five-plants",
-      name: "Collectionneur",
-      description: "Possédez 5 plantes",
-      icon: "🌿",
-      earned: plants.length >= 5,
-    },
-    {
-      id: "perfect-watering",
-      name: "Timing Parfait",
-      description: "Arrosez une plante au moment idéal",
-      icon: "💧",
-      earned: userStats.perfectWaterings > 0,
-    },
-    {
-      id: "ten-perfect",
-      name: "Expert en Arrosage",
-      description: "10 arrosages parfaits",
-      icon: "🏆",
-      earned: userStats.perfectWaterings >= 10,
-    },
-    {
-      id: "level-5",
-      name: "Jardinier Confirmé",
-      description: "Atteignez le niveau 5",
-      icon: "⭐",
-      earned: userStats.level >= 5,
-    },
-    {
-      id: "500-points",
-      name: "Maître Jardinier",
-      description: "Gagnez 500 points",
-      icon: "👑",
-      earned: userStats.totalPoints >= 500,
-    },
-  ];
-
+  // Use centralized achievements
+  const achievementsToDisplay = ACHIEVEMENTS.map(achievement => ({
+    ...achievement,
+    earned: achievement.checkUnlocked(userStats, plants)
+  }));
+  
   return (
     <div className="bg-[#fcfff8] relative size-full min-h-screen pb-24">
       {/* Header */}
       <div className="bg-gradient-to-br from-[#1f4e20] to-[#003300] px-[16px] pt-[24px] pb-[80px]">
         <div className="flex items-center justify-between mb-6">
-          <p className="capitalize font-['Poppins:Bold',sans-serif] leading-[36px] not-italic text-white text-[28px]">
-            Mon Profil
-          </p>
+          <div className="flex items-center gap-3">
+            <div className="bg-white/20 rounded-full size-12 flex items-center justify-center">
+              <User className="size-6 text-white" />
+            </div>
+            <div>
+              <p className="font-['Poppins:Bold',sans-serif] text-white text-[20px]">
+                {userName || "Cactus Anonyme"}
+              </p>
+              <p className="font-['Poppins:Light',sans-serif] text-white/80 text-[12px]">
+                Jardinier niveau {userStats.level}
+              </p>
+            </div>
+          </div>
           <button
-            className="bg-white/20 backdrop-blur-sm p-2 rounded-full"
+            className="bg-white/20 backdrop-blur-sm p-3 rounded-full hover:bg-white/30 transition-colors"
             onClick={handleLogout}
           >
             <LogOut className="size-5 text-white" />
@@ -112,11 +81,19 @@ export default function ProfileScreen() {
           <div className="bg-white/20 h-3 rounded-full overflow-hidden">
             <div 
               className="bg-[#ffd966] h-full rounded-full transition-all"
-              style={{ width: `${(userStats.totalPoints % 500) / 5}%` }}
+              style={{ 
+                width: `${(() => {
+                  const { pointsInCurrentLevel, pointsForNextLevel } = getLevelProgress(userStats.totalPoints);
+                  return (pointsInCurrentLevel / pointsForNextLevel) * 100;
+                })()}%` 
+              }}
             />
           </div>
           <p className="font-['Poppins:Light',sans-serif] text-white/60 text-[12px] mt-2 text-right">
-            {500 - (userStats.totalPoints % 500)} points pour le niveau suivant
+            {(() => {
+              const { pointsInCurrentLevel, pointsForNextLevel } = getLevelProgress(userStats.totalPoints);
+              return pointsForNextLevel - pointsInCurrentLevel;
+            })()} points pour le niveau suivant
           </p>
         </div>
       </div>
@@ -165,7 +142,7 @@ export default function ProfileScreen() {
               <TrendingUp className="size-6 text-[#003300]" />
             </div>
             <p className="font-['Poppins:Bold',sans-serif] text-[#003300] text-[24px]">
-              {achievements.filter(a => a.earned).length}
+              {achievementsToDisplay.filter(a => a.earned).length}
             </p>
             <p className="font-['Poppins:Regular',sans-serif] text-[#707b81] text-[12px]">
               Badges
@@ -181,7 +158,7 @@ export default function ProfileScreen() {
         </p>
         
         <div className="space-y-3 mb-6">
-          {achievements.map((achievement) => (
+          {achievementsToDisplay.map((achievement) => (
             <div
               key={achievement.id}
               className={`rounded-[16px] p-4 flex items-center gap-4 border ${
@@ -214,12 +191,15 @@ export default function ProfileScreen() {
           ))}
         </div>
 
-        {/* Reset Button */}
+        {/* Test Animation Button */}
         <button
-          className="w-full bg-red-100 text-red-600 font-['Poppins:SemiBold',sans-serif] py-3 rounded-[50px] text-[14px] mb-4"
-          onClick={handleReset}
+          className="w-full bg-[#ffd966] text-[#003300] font-['Poppins:Bold',sans-serif] py-3 rounded-[50px] text-[14px] mb-4"
+          onClick={() => {
+            setCurrentAchievement(ACHIEVEMENTS[0]);
+            setShowAchievementAnimation(true);
+          }}
         >
-          Réinitialiser les données
+          🎉 Tester l'animation de succès
         </button>
       </div>
 

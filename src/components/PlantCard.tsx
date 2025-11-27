@@ -1,5 +1,4 @@
 import { Plant } from "../types/plant";
-import { getWateringStatus } from "../utils/plantUtils";
 import { ImageWithFallback } from "./figma/ImageWithFallback";
 
 interface PlantCardProps {
@@ -8,7 +7,23 @@ interface PlantCardProps {
 }
 
 export function PlantCard({ plant, onClick }: PlantCardProps) {
-  const status = getWateringStatus(plant);
+  // Calculate health status
+  const getHealthColor = (health: number) => {
+    if (health >= 80) return '#16a34a'; // Green
+    if (health >= 60) return '#84cc16'; // Light green
+    if (health >= 30) return '#f19408'; // Orange
+    return '#dc2626'; // Red
+  };
+
+  const getHealthMessage = (health: number) => {
+    if (health >= 80) return 'Excellente santé';
+    if (health >= 60) return 'Bonne santé';
+    if (health >= 30) return 'Santé fragile';
+    return 'En danger';
+  };
+
+  const healthColor = getHealthColor(plant.healthScore);
+  const healthMessage = getHealthMessage(plant.healthScore);
 
   return (
     <div
@@ -34,14 +49,14 @@ export function PlantCard({ plant, onClick }: PlantCardProps) {
           <div 
             className="h-full rounded-full transition-all"
             style={{ 
-              backgroundColor: status.color,
-              width: `${Math.min(status.progress, 100)}%`
+              backgroundColor: healthColor,
+              width: `${plant.healthScore}%`
             }}
           />
         </div>
         <div className="flex flex-col font-['Poppins:Light',sans-serif] justify-center not-italic text-[10px]">
-          <p className="leading-[1.2]" style={{ color: status.color }}>
-            {status.message}
+          <p className="leading-[1.2]" style={{ color: healthColor }}>
+            {healthMessage} • {plant.healthScore}%
           </p>
         </div>
       </div>

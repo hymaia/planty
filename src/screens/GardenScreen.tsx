@@ -8,7 +8,7 @@ export default function GardenScreen() {
   const { plants, currentScreen, setCurrentScreen, userStats } = useApp();
 
   return (
-    <div className="bg-[#fcfff8] relative size-full min-h-screen pb-24">
+    <div className="bg-[#fcfff8] bg-gradient-to-b from-transparent via-transparent to-black/5 relative size-full min-h-screen pb-24">
       {/* Header */}
       <div className="box-border content-stretch flex gap-[10px] items-center justify-between px-[16px] py-[24px]">
         <p className="capitalize font-['Poppins:Bold',sans-serif] leading-[36px] not-italic text-[#003300] text-[28px]">
@@ -32,7 +32,7 @@ export default function GardenScreen() {
 
       {/* Empty State */}
       {plants.length === 0 ? (
-        <div className="relative w-full h-full">
+        <div className="relative w-full h-full bg-gradient-to-b from-transparent via-transparent to-black/5">
           <div className="absolute content-stretch flex flex-col gap-[6px] items-center left-1/2 -translate-x-1/2 top-[229px] w-[235px]">
             <div className="relative shrink-0 size-[195px]">
               <img 

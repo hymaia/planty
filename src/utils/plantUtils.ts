@@ -1,4 +1,62 @@
 import { Plant, WateringHistory, UserStats } from "../types/plant";
+import { Achievement } from "./achievements";
+import { checkAndTriggerAchievements } from "./achievementChecker";
+
+// Calculate level based on total points with progressive thresholds
+export const calculateLevel = (totalPoints: number): number => {
+  let points = totalPoints;
+  let level = 1;
+  
+  while (points >= 0) {
+    const pointsForNextLevel = getPointsForNextLevel(level);
+    if (points >= pointsForNextLevel) {
+      points -= pointsForNextLevel;
+      level++;
+    } else {
+      break;
+    }
+  }
+  
+  return level;
+};
+
+// Get points required for next level based on current level
+export const getPointsForNextLevel = (currentLevel: number): number => {
+  if (currentLevel < 5) return 100;      // Levels 1-5: 100 points
+  if (currentLevel < 10) return 150;     // Levels 6-10: 150 points
+  if (currentLevel < 20) return 200;     // Levels 11-20: 200 points
+  return 250;                            // Levels 21+: 250 points
+};
+
+// Get points in current level and points needed for next level
+export const getLevelProgress = (totalPoints: number): { 
+  pointsInCurrentLevel: number; 
+  pointsForNextLevel: number;
+  level: number;
+} => {
+  let points = totalPoints;
+  let level = 1;
+  
+  while (points >= 0) {
+    const pointsForNextLevel = getPointsForNextLevel(level);
+    if (points >= pointsForNextLevel) {
+      points -= pointsForNextLevel;
+      level++;
+    } else {
+      return {
+        pointsInCurrentLevel: points,
+        pointsForNextLevel: pointsForNextLevel,
+        level: level
+      };
+    }
+  }
+  
+  return {
+    pointsInCurrentLevel: 0,
+    pointsForNextLevel: getPointsForNextLevel(level),
+    level: level
+  };
+};
 
 export const calculateDaysUntilWatering = (plant: Plant): number => {
   const lastWatered = new Date(plant.lastWatered);
@@ -93,7 +151,9 @@ export const waterPlant = (
   plants: Plant[],
   setPlants: (plants: Plant[]) => void,
   userStats: UserStats,
-  setUserStats: (stats: UserStats) => void
+  setUserStats: (stats: UserStats) => void,
+  unlockedAchievements: string[],
+  onAchievementUnlocked: (achievement: Achievement) => void
 ): number => {
   const points = calculatePointsForWatering(plant);
   const daysUntil = calculateDaysUntilWatering(plant);
@@ -143,12 +203,15 @@ export const waterPlant = (
       : p
   );
   
+  // Calculate new level
+  const newLevel = calculateLevel(userStats.totalPoints + points);
+  
   // Update user stats
   const newStats = {
     ...userStats,
     totalPoints: userStats.totalPoints + points,
     perfectWaterings: points === 50 ? userStats.perfectWaterings + 1 : userStats.perfectWaterings,
-    level: Math.floor((userStats.totalPoints + points) / 500) + 1,
+    level: newLevel,
   };
   
   setPlants(updatedPlants);
@@ -157,6 +220,25 @@ export const waterPlant = (
   // Save to localStorage
   localStorage.setItem('plants', JSON.stringify(updatedPlants));
   localStorage.setItem('userStats', JSON.stringify(newStats));
+  
+  // Check and trigger achievements
+  const { newAchievements, bonusPoints } = checkAndTriggerAchievements(
+    newStats,
+    updatedPlants,
+    unlockedAchievements,
+    onAchievementUnlocked
+  );
+  
+  // Apply bonus points if any new achievements were unlocked
+  if (bonusPoints > 0) {
+    const statsWithBonus = {
+      ...newStats,
+      totalPoints: newStats.totalPoints + bonusPoints,
+      level: calculateLevel(newStats.totalPoints + bonusPoints),
+    };
+    setUserStats(statsWithBonus);
+    localStorage.setItem('userStats', JSON.stringify(statsWithBonus));
+  }
   
   return points;
 };

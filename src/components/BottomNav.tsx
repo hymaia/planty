@@ -33,7 +33,7 @@ export function BottomNav({ currentScreen, onNavigate }: BottomNavProps) {
   };
 
   return (
-    <div className="fixed bg-[rgba(253,255,249,0.8)] backdrop-blur-sm bottom-0 box-border content-start flex flex-nowrap gap-[8px] items-start justify-between left-0 px-[12px] py-[8px] w-full z-10">
+    <div className="fixed bg-[rgba(253,255,249,0.8)] backdrop-blur-sm bottom-0 box-border content-start flex flex-nowrap gap-[8px] items-start justify-between left-0 px-[12px] pt-[8px] pb-[28px] w-full z-10">
       <NavButton
         screen="garden"
         label="Jardin"
