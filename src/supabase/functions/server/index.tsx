@@ -2,6 +2,7 @@ import { Hono } from "npm:hono";
 import { cors } from "npm:hono/cors";
 import { logger } from "npm:hono/logger";
 import * as kv from "./kv_store.tsx";
+import { readPromptFile } from "./readPrompt.ts";
 const app = new Hono();
 
 // Enable logger
@@ -39,6 +40,9 @@ app.post("/make-server-2b7f0fb3/identify-plant", async (c) => {
       return c.json({ error: "OpenAI API key is not configured" }, 500);
     }
 
+    // Read prompt text from prompt.txt
+    const promptText = await readPromptFile("./prompt.txt");
+
     // Call OpenAI Vision API
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
@@ -54,24 +58,7 @@ app.post("/make-server-2b7f0fb3/identify-plant", async (c) => {
             content: [
               {
                 type: "text",
-                text: `Analyse cette image et identifie la plante. Si tu es certain, donne une seule plante. Si tu as un doute, propose 2 à 4 options possibles.
-
-Réponds UNIQUEMENT avec un objet JSON dans ce format exact, sans texte supplémentaire:
-{
-  "plants": [
-    {
-      "name": "nom commun de la plante en français",
-      "scientificName": "nom scientifique latin",
-      "wateringFrequencyDays": nombre entre 3 et 14,
-      "description": "description courte de la plante en 1-2 phrases",
-      "confidence": nombre entre 0 et 1
-    }
-  ]
-}
-
-Si ce n'est pas une plante ou si tu n'es pas sûr du tout, réponds avec un seul élément avec confidence < 0.5
-Si tu es certain (confidence > 0.85), donne une seule option
-Si tu as un doute (confidence entre 0.5 et 0.85), propose 2-4 options triées par probabilité décroissante`
+                text: promptText,
               },
               {
                 type: "image_url",
