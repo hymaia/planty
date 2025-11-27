@@ -2770,3 +2770,23 @@ html {
     transform: none;
   }
 }
+
+/* ---- Font fixes: ensure Poppins is applied for generated font classes ---- */
+/* Classes generated from Figma use variant names like Poppins:Bold — map them to the real Poppins family */
+@layer utilities {
+  .font-\[\'Poppins\:Bold\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 700; }
+  .font-\[\'Poppins\:ExtraBold\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 800; }
+  .font-\[\'Poppins\:ExtraLight_Italic\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 200; font-style: italic; }
+  .font-\[\'Poppins\:Light\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 300; }
+  .font-\[\'Poppins\:Medium\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 500; }
+  .font-\[\'Poppins\:Regular\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 400; }
+  .font-\[\'Poppins\:SemiBold\'\,sans-serif\] { font-family: 'Poppins', sans-serif; font-weight: 600; }
+
+  /* Fallback: any remaining Poppins:* font-family values should use Poppins */
+  [style*="Poppins\\:"] {
+    font-family: 'Poppins', sans-serif !important;
+  }
+}
+
+/* End font fixes */
+

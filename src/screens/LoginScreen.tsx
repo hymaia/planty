@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner@2.0.3";
-import svgPaths from "./imports/svg-f7ddyor582";
+import svgPaths from "../imports/svg-f7ddyor582";
 import imgNanoBanana20251125T1642081 from "figma:asset/e195e62beb05608ea1eabb94e7ef49d1b54a2733.png";
 import { projectId, publicAnonKey } from "../utils/supabase/info";
 
